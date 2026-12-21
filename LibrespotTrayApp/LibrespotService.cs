@@ -44,7 +44,10 @@ internal sealed class LibrespotService : IDisposable
     {
         this.settings = settings;
         this.log = log;
-        ui = SynchronizationContext.Current ?? throw new InvalidOperationException("Must be created on the UI thread.");
+        // A plain SynchronizationContext would run the callbacks on the thread pool, where the
+        // restart timer never ticks: only the WinForms one brings them back to the UI thread.
+        ui = SynchronizationContext.Current as WindowsFormsSynchronizationContext
+            ?? throw new InvalidOperationException("Must be created on the UI thread, with the WinForms synchronization context installed.");
         restartTimer.Tick += (_, _) =>
         {
             restartTimer.Stop();
