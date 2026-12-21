@@ -3,7 +3,7 @@
     Compiles librespot.exe for LibrespotTrayApp (see librespot/README.md).
 
 .DESCRIPTION
-    Downloads the pinned librespot release and the cpal crate, applies the patches from
+    Downloads the pinned librespot commit and the cpal crate, applies the patches from
     librespot/patches, and builds an optimised, statically linked librespot.exe into
     librespot/bin. Requires git, Rust (rustup) and the Visual Studio C++ build tools.
 
@@ -19,7 +19,10 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 # Pinned versions: update them together with the patches.
-$LibrespotTag = 'v0.8.0'
+# librespot has had no release since v0.8.0 (2025-11-10) while its dev branch kept getting fixes,
+# so a dev commit is pinned (full SHA: GitHub serves a commit by its SHA to a shallow fetch).
+$LibrespotRepo = 'https://github.com/librespot-org/librespot.git'
+$LibrespotCommit = '15e02e86c72d96dd39d548e3749f00abe39ffdde' # dev, 2026-11-07 (v0.8.0 + fixes)
 $CpalVersion = '0.16.0'
 $CpalSha256 = 'cbd307f43cc2a697e2d1f8bc7a1d824b5269e052209e28883e5bc04d095aaa3f'
 $Target = 'x86_64-pc-windows-msvc'
@@ -42,12 +45,13 @@ if (Test-Path $WorkDir) {
 }
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 
-Write-Host "==> librespot $LibrespotTag"
+Write-Host "==> librespot $LibrespotCommit"
+Invoke-Native git @('init', '--quiet', $LibrespotDir)
 # autocrlf must stay off, or the patches would not apply on Windows.
-Invoke-Native git @('-c', 'core.autocrlf=false', 'clone', '--quiet', '--depth', '1', '--branch', $LibrespotTag,
-    'https://github.com/librespot-org/librespot.git', $LibrespotDir)
-Invoke-Native git @('-C', $LibrespotDir, '-c', 'core.autocrlf=false', 'apply', '--whitespace=nowarn',
-    (Join-Path $PatchDir 'librespot.patch'))
+Invoke-Native git @('-C', $LibrespotDir, 'config', 'core.autocrlf', 'false')
+Invoke-Native git @('-C', $LibrespotDir, 'fetch', '--quiet', '--depth', '1', $LibrespotRepo, $LibrespotCommit)
+Invoke-Native git @('-C', $LibrespotDir, 'checkout', '--quiet', 'FETCH_HEAD')
+Invoke-Native git @('-C', $LibrespotDir, 'apply', '--whitespace=nowarn', (Join-Path $PatchDir 'librespot.patch'))
 
 Write-Host "==> cpal $CpalVersion"
 $CpalCrate = Join-Path $WorkDir "cpal-$CpalVersion.crate"

@@ -2,8 +2,15 @@
 
 `librespot.exe` n'est plus versionné dans le dépôt : il est compilé depuis les sources officielles
 par `build.ps1` (en local comme dans la CI), à partir d'une version figée de
-[librespot](https://github.com/librespot-org/librespot) (actuellement **v0.8.0**) et de quelques
-correctifs ciblés pour Windows.
+[librespot](https://github.com/librespot-org/librespot) et de quelques correctifs ciblés pour
+Windows.
+
+Version actuelle : **v0.8.0 + correctifs de la branche `dev`** (commit
+[`15e02e8`](https://github.com/librespot-org/librespot/commit/15e02e86c72d96dd39d548e3749f00abe39ffdde),
+novembre 2026). librespot n'a pas publié de release depuis la v0.8.0 (novembre 2025), alors que
+`dev` corrige entre autres : le titre choisi dans une liste qui lançait le premier de la liste,
+les échecs de lecture quand le premier serveur CDN ne diffuse pas l'audio, et des plantages sur
+des requêtes réseau malformées.
 
 ## Compiler
 
@@ -60,8 +67,11 @@ Pour les autres formats, le correctif active `AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
 
 ## Mettre à jour librespot
 
-1. Modifier `$LibrespotTag` (et si besoin `$CpalVersion`/`$CpalSha256`) dans `build.ps1`.
-2. Régénérer les correctifs : cloner la nouvelle version, réappliquer les modifications, puis
-   `git diff > patches/librespot.patch` (y compris le `Cargo.lock` mis à jour).
+1. Modifier `$LibrespotCommit` (SHA complet d'un tag ou d'un commit) et si besoin
+   `$CpalVersion`/`$CpalSha256` dans `build.ps1`.
+2. Régénérer les correctifs : cloner la nouvelle version **avec `core.autocrlf=false`** (sinon
+   aucun correctif ne s'applique), y appliquer `patches/librespot.patch` avec `git apply --reject`,
+   résoudre les rejets, puis `git add -A && git diff --cached > patches/librespot.patch`
+   (`Cargo.lock` compris : `cargo metadata --locked` doit passer).
 3. Vérifier les options passées par `LibrespotTrayApp/LibrespotService.cs` dans le `CHANGELOG.md`
    de librespot.
