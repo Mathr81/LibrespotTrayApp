@@ -52,7 +52,9 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "startup"; Description: "Lancer au démarrage de Windows"; GroupDescription: "Options :"
+; First install only: afterwards the app owns this setting (its menu or settings), and the choice
+; remembered from the first install would silently override it at every upgrade.
+Name: "startup"; Description: "Lancer au démarrage de Windows"; GroupDescription: "Options :"; Check: not IsUpgrade
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
@@ -68,7 +70,6 @@ Name: "{autodesktop}\Librespot Tray App"; Filename: "{app}\{#AppExe}"; AppUserMo
 Root: HKA; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelID}"; ValueType: string; ValueName: "DisplayName"; ValueData: "Librespot"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelID}"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\app.ico"
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"""; Tasks: startup
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#AppName}"; Flags: deletevalue uninsdeletevalue; Check: not WizardIsTaskSelected('startup')
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#AppName}"; Flags: dontcreatekey uninsdeletevalue
 
 [UninstallDelete]
@@ -79,6 +80,15 @@ Type: filesandordirs; Name: "{localappdata}\{#AppName}\cache"
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,Librespot Tray App}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+// A previous version is installed: per machine (64-bit, or 32-bit for 1.x) or per user.
+function IsUpgrade(): Boolean;
+var
+  Key: String;
+begin
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#AppName}_is1';
+  Result := RegKeyExists(HKLM64, Key) or RegKeyExists(HKLM32, Key) or RegKeyExists(HKCU, Key);
+end;
+
 procedure StopRunningApp();
 var
   ResultCode: Integer;
