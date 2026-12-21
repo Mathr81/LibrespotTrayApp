@@ -28,8 +28,10 @@ jobs:
         env:
           RELEASE_INPUT: ${{ inputs.release }}
         run: |
+          # The version ends up in command lines below: only accept X.Y.Z.
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             $version = $env:GITHUB_REF_NAME.TrimStart('v')
+            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag invalide (attendu : vX.Y.Z) : $env:GITHUB_REF_NAME" }
           } elseif ($env:RELEASE_INPUT) {
             $version = $env:RELEASE_INPUT.Trim().TrimStart('v')
             if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Version invalide : $version" }
@@ -144,7 +146,7 @@ jobs:
 
       - name: Create release
         if: github.ref_type == 'tag' || inputs.release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           # Created on the built commit when it does not exist yet (manual release).
           tag_name: v${{ steps.version.outputs.version }}
