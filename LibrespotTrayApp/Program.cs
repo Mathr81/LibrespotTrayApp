@@ -41,15 +41,16 @@ internal static class Program
 
         ApplicationConfiguration.Initialize();
 
+        // Must come before the UI context below: it creates a control, after which this call throws.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => ReportError(e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportError(e.ExceptionObject as Exception);
+
         // The tray context captures the UI context in its constructor, before Application.Run would
         // install it. Without this, WinForms leaves a plain SynchronizationContext there: every Post
         // then runs on the thread pool, where the restart timers never tick (librespot was never
         // restarted after exiting or after sleep) and the settings window has no message loop.
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-
-        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, e) => ReportError(e.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportError(e.ExceptionObject as Exception);
 
         try
         {

@@ -71,6 +71,17 @@ jobs:
       - name: Publish LibrespotTrayApp
         run: dotnet publish LibrespotTrayApp/LibrespotTrayApp.csproj -c Release -o publish_output -p:Version=${{ steps.version.outputs.version }}
 
+      # An error during startup either kills the app or leaves it showing a message box (error.log).
+      - name: Test that the app starts
+        shell: pwsh
+        run: |
+          $app = Start-Process publish_output\LibrespotTrayApp.exe -PassThru
+          Start-Sleep -Seconds 10
+          $errorLog = "$env:LOCALAPPDATA\LibrespotTrayApp\error.log"
+          if (Test-Path $errorLog) { throw "Startup error:`n$(Get-Content $errorLog -Raw)" }
+          if ($app.HasExited) { throw "The app exited at startup (code $($app.ExitCode))" }
+          $app.Kill($true)
+
       # Stopping librespot gracefully goes through a Ctrl+C sent by a helper instance of the app:
       # check that it works and that the process that asked for it survives.
       - name: Test graceful stop of librespot
